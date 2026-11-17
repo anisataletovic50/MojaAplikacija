@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
+import ba.untz.attendance1.Window
 import ba.untz.attendance1.initials
 import ba.untz.attendance1.sampleCheckIns
 
@@ -123,3 +125,24 @@ fun CheckInList(checkIns:List<CheckIn>){
 fun CheckInListPreview() {
     CheckInList(sampleCheckIns.take(4))
 }
+
+@Composable
+fun AttendanceSummary(checkIns:List<CheckIn>,modifier: Modifier= Modifier){
+        val onTime=checkIns.count{it.status== CheckInStatus.OnTime}
+        val late=checkIns.count{it.status is CheckInStatus.Late}
+        val absent=checkIns.count{it.status== CheckInStatus.Absent}
+    Text(text="On Time: $onTime  Late: $late  Absent: $absent")
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AttendanceSummaryPreview(){
+    AttendanceSummary(sampleCheckIns)
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AttendanceSummaryPreview1(){
+    AttendanceSummary(sampleCheckIns.filter{it.window== Window.MIDDLE})
+}
+
