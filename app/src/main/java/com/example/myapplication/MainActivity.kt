@@ -7,19 +7,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.sampleCheckIns
-import com.example.myapplication.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,11 +51,16 @@ fun PozivStudent(){
 }
 @Composable
 fun CheckInCard(checkIn: CheckIn){
-    Row{
+    Row(modifier=Modifier.padding(all=8.dp)){
         Image(painter=painterResource(R.drawable.student_avatar),
-            contentDescription="Avatar")
+            contentDescription="Avatar",
+        modifier=Modifier.size(40.dp).clip(CircleShape))
+
+        Spacer(modifier=Modifier.width(8.dp))
+
         Column{
             Text(text=checkIn.student.name)
+            Spacer(modifier=Modifier.height(4.dp))
             val status= when(checkIn.status) {
                 CheckInStatus.OnTime -> "dosao na vrijeme"
                 CheckInStatus.Absent -> "izostao"
@@ -63,6 +72,8 @@ fun CheckInCard(checkIn: CheckIn){
 
     }
 }
+
+
 @Preview(showBackground = true)
 @Composable
 fun CheckInn(){
