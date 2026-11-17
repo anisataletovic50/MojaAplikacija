@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -74,10 +73,24 @@ fun CheckInCard(checkIn: CheckIn){
 }
 
 
-@Preview(showBackground = true)
+@Preview(name="on time",showBackground = true)
 @Composable
-fun CheckInn(){
+fun CheckInn1(){
+    CheckInCard(sampleCheckIns[0])
+}
+
+
+@Preview(name="late",showBackground = true)
+@Composable
+fun CheckInn2(){
     CheckInCard(sampleCheckIns[1])
+}
+
+
+@Preview(name="absent",showBackground = true)
+@Composable
+fun CheckInn3(){
+    CheckInCard(sampleCheckIns[4])
 }
 
 
