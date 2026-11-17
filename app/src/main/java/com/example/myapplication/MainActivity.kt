@@ -8,11 +8,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
+import ba.untz.attendance1.initials
 import ba.untz.attendance1.sampleCheckIns
 
 class MainActivity : ComponentActivity() {
@@ -29,8 +32,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Text(text="Student: Anisa Taletovic")
-            StudentName("ANISA TALETOVIC")
+            Scaffold(modifier = Modifier.fillMaxSize()) {innerPadding->
+                Column(modifier= Modifier.padding(innerPadding)){
+                    CheckInList(sampleCheckIns.take(4))
+                }
+            }
                 }
             }
         }
@@ -58,7 +64,11 @@ fun CheckInCard(checkIn: CheckIn){
         Spacer(modifier=Modifier.width(8.dp))
 
         Column{
+            Row{
+            Text(text=checkIn.student.initials())
+            Spacer(modifier =Modifier.width(4.dp))
             Text(text=checkIn.student.name)
+        }
             Spacer(modifier=Modifier.height(4.dp))
             val status= when(checkIn.status) {
                 CheckInStatus.OnTime -> "dosao na vrijeme"
@@ -70,19 +80,20 @@ fun CheckInCard(checkIn: CheckIn){
 
 
     }
-}
+    }
+
 
 
 @Preview(name="on time",showBackground = true)
 @Composable
-fun CheckInn1(){
+fun CheckInn(){
     CheckInCard(sampleCheckIns[0])
 }
 
 
 @Preview(name="late",showBackground = true)
 @Composable
-fun CheckInn2(){
+fun CheckInn1(){
     CheckInCard(sampleCheckIns[1])
 }
 
@@ -94,3 +105,21 @@ fun CheckInn3(){
 }
 
 
+
+@Composable
+fun CheckInList(checkIns:List<CheckIn>){
+    Column{
+        Text(text="Odsutno: ${checkIns.count{it.status == CheckInStatus.Absent}}")
+        checkIns.forEach {
+            CheckInCard(it)
+        }
+
+    }
+
+}
+
+@Preview(showBackground = true)
+@Composable
+fun CheckInListPreview() {
+    CheckInList(sampleCheckIns.take(4))
+}
