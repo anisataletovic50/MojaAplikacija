@@ -4,15 +4,19 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.sampleCheckIns
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -40,6 +44,29 @@ fun PozivStudent(){
         Text(text="Student: Anisa Taletovic")
         StudentName("ANISA TALETOVIC")
     }
+}
+@Composable
+fun CheckInCard(checkIn: CheckIn){
+    Row{
+        Image(painter=painterResource(R.drawable.student_avatar),
+            contentDescription="Avatar")
+        Column{
+            Text(text=checkIn.student.name)
+            val status= when(checkIn.status) {
+                CheckInStatus.OnTime -> "dosao na vrijeme"
+                CheckInStatus.Absent -> "izostao"
+                is CheckInStatus.Late -> "Late: ${checkIn.status.minutes}"
+            }
+            Text(text=status)
+        }
+
+
+    }
+}
+@Preview(showBackground = true)
+@Composable
+fun CheckInn(){
+    CheckInCard(sampleCheckIns[1])
 }
 
 
