@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -27,6 +31,7 @@ import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.Window
 import ba.untz.attendance1.initials
+import ba.untz.attendance1.label
 import ba.untz.attendance1.sampleCheckIns
 
 class MainActivity : ComponentActivity() {
@@ -59,9 +64,7 @@ fun PozivStudent(){
 @Composable
 fun CheckInCard(checkIn: CheckIn){
     Row(modifier=Modifier.padding(all=8.dp)){
-        Image(painter=painterResource(R.drawable.student_avatar),
-            contentDescription="Avatar",
-        modifier=Modifier.size(40.dp).clip(CircleShape))
+        Avatar(checkIn.student.initials())
 
         Spacer(modifier=Modifier.width(8.dp))
 
@@ -146,3 +149,52 @@ fun AttendanceSummaryPreview1(){
     AttendanceSummary(sampleCheckIns.filter{it.window== Window.MIDDLE})
 }
 
+@Composable
+fun Avatar(initials:String,modifier:Modifier=Modifier){
+    Box(
+        modifier=modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment= Alignment.Center
+    ){
+        Text(
+            text=initials,
+            color=MaterialTheme.colorScheme.onPrimary
+        )
+    }
+}
+
+@Composable
+fun StatusBadge(status: CheckInStatus,modifier:Modifier=Modifier) {
+    Text(
+        "${status.label()}", Modifier.clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+
+    )
+}
+
+@Composable
+fun StatusBadge1(status: CheckInStatus,modifier:Modifier=Modifier) {
+    Text(
+        "${status.label()}", Modifier.background(MaterialTheme.colorScheme.primary)
+            .clip(MaterialTheme.shapes.small)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewStatusBadge(){
+    StatusBadge(sampleCheckIns[0].status)
+
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewStatusBadge1(){
+    StatusBadge1(sampleCheckIns[0].status)
+
+}
