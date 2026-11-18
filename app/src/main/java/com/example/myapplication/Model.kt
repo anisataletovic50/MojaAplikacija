@@ -21,6 +21,12 @@ data class CheckIn(
     val status: CheckInStatus
 )
 
+fun CheckIn.timeText( ): String{
+    if(this.status == CheckInStatus.Absent)
+            return "-"
+    return ("%02d:%02d".format(minutes/60,minutes%60) )
+}
+
 fun Student.initials() : String =
     name.split(" ")
         .filter { it.isNotBlank() }

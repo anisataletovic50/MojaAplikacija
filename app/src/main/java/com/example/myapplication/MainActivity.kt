@@ -1,6 +1,7 @@
 package com.example.myapplication
 
 
+import android.R
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +34,7 @@ import ba.untz.attendance1.Window
 import ba.untz.attendance1.initials
 import ba.untz.attendance1.label
 import ba.untz.attendance1.sampleCheckIns
+import ba.untz.attendance1.timeText
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,26 +177,26 @@ fun StatusBadge(status: CheckInStatus,modifier:Modifier=Modifier) {
     )
 }
 
-@Composable
-fun StatusBadge1(status: CheckInStatus,modifier:Modifier=Modifier) {
-    Text(
-        "${status.label()}", Modifier.background(MaterialTheme.colorScheme.primary)
-            .clip(MaterialTheme.shapes.small)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
 
-    )
+@Composable
+fun CheckInRow(checkIn: CheckIn, modifier: Modifier= Modifier){
+    Row(modifier=modifier.padding(all=8.dp)){
+        Avatar(checkIn.student.initials())
+
+        Spacer(modifier=Modifier.width(8.dp))
+
+        Column(Modifier.weight(1f)){
+            Text(text=checkIn.student.name)
+            Spacer(modifier=Modifier.height(4.dp))
+            StatusBadge(checkIn.status)
+        }
+        Text(text=checkIn.timeText(),
+            style= MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewStatusBadge(){
-    StatusBadge(sampleCheckIns[0].status)
-
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewStatusBadge1(){
-    StatusBadge1(sampleCheckIns[0].status)
-
+fun PreviewCheckInRow(){
+    CheckInRow(sampleCheckIns[0])
 }
