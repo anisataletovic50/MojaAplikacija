@@ -66,7 +66,7 @@ fun PozivStudent(){
 @Composable
 fun CheckInCard(checkIn: CheckIn){
     Row(modifier=Modifier.padding(all=8.dp)){
-        Avatar(checkIn.student.initials())
+        Avatar(checkIn,checkIn.student.initials())
 
         Spacer(modifier=Modifier.width(8.dp))
 
@@ -152,21 +152,32 @@ fun AttendanceSummaryPreview1(){
 }
 
 @Composable
-fun Avatar(initials:String,modifier:Modifier=Modifier){
-    Box(
-        modifier=modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment= Alignment.Center
-    ){
-        Text(
-            text=initials,
-            color=MaterialTheme.colorScheme.onPrimary
-        )
+fun Avatar(checkIn: CheckIn,initials:String,modifier:Modifier=Modifier) {
+    Box(modifier=modifier) {
+        Box(
+            modifier = modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = initials,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+            if (checkIn.status is CheckInStatus.Late) {
+                Box(
+                    modifier = modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.error)
+                        .align(Alignment.BottomEnd)
+                )
+            }
+
     }
 }
-
 @Composable
 fun StatusBadge(status: CheckInStatus,modifier:Modifier=Modifier) {
     Text(
@@ -181,7 +192,7 @@ fun StatusBadge(status: CheckInStatus,modifier:Modifier=Modifier) {
 @Composable
 fun CheckInRow(checkIn: CheckIn, modifier: Modifier= Modifier){
     Row(modifier=modifier.padding(all=8.dp)){
-        Avatar(checkIn.student.initials())
+        Avatar(checkIn,checkIn.student.initials())
 
         Spacer(modifier=Modifier.width(8.dp))
 
@@ -198,5 +209,5 @@ fun CheckInRow(checkIn: CheckIn, modifier: Modifier= Modifier){
 @Preview(showBackground = true)
 @Composable
 fun PreviewCheckInRow(){
-    CheckInRow(sampleCheckIns[0])
+    CheckInRow(sampleCheckIns[1])
 }
