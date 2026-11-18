@@ -2,6 +2,9 @@ package com.example.myapplication
 
 
 import android.R
+import com.example.myapplication.ui.theme.MyApplicationTheme
+import android.content.res.Configuration
+import androidx.compose.ui.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Surface
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.Window
@@ -35,6 +40,7 @@ import ba.untz.attendance1.initials
 import ba.untz.attendance1.label
 import ba.untz.attendance1.sampleCheckIns
 import ba.untz.attendance1.timeText
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -181,9 +187,10 @@ fun Avatar(checkIn: CheckIn,initials:String,modifier:Modifier=Modifier) {
 @Composable
 fun StatusBadge(status: CheckInStatus,modifier:Modifier=Modifier) {
     Text(
-        "${status.label()}", Modifier.clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.primary)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+        text=status.label(),
+        color=status.color(),
+        style= MaterialTheme.typography.labelMedium,
+        modifier=modifier
 
     )
 }
@@ -211,3 +218,31 @@ fun CheckInRow(checkIn: CheckIn, modifier: Modifier= Modifier){
 fun PreviewCheckInRow(){
     CheckInRow(sampleCheckIns[1])
 }
+
+@Composable
+fun CheckInStatus.color(): Color =when(this){
+    CheckInStatus.Absent-> MaterialTheme.colorScheme.outline
+    CheckInStatus.OnTime-> MaterialTheme.colorScheme.primary
+    is CheckInStatus.Late-> MaterialTheme.colorScheme.error
+}
+
+@Preview(name="light",showBackground = true)
+@Composable
+fun PreviewCheckInRowLight(){
+    MyApplicationTheme() {//umjesto Attendance1Theme
+        Surface {
+            CheckInRow(sampleCheckIns[1])
+        }
+    }
+}
+
+@Preview(name="dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun PreviewCheckInRowDark(){
+    MyApplicationTheme() {//umjesto Attendance1Theme
+        Surface {
+            CheckInRow(sampleCheckIns[1])
+        }
+    }
+}
+
