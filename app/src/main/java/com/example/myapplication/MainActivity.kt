@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -274,3 +275,22 @@ Column(modifier=modifier) {
 }
 
 }
+@Composable
+fun CheckInCard(checkIn: CheckIn, modifier: Modifier= Modifier){
+    var otvoreno by remember { mutableStateOf(false) }
+    var studentCheckIns=sampleCheckIns.filter{it.student==checkIn.student}
+    Column(modifier=modifier.clickable{!otvoreno}){
+        CheckInRow(checkIn)
+
+        if(otvoreno){
+            studentCheckIns.forEach { it->
+                Text(
+                    text="${it.window.label} : ${it.status.label()}"
+                )
+            }
+        }
+
+    }
+}
+
+
