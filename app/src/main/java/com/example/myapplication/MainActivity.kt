@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -33,6 +34,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.Window
@@ -246,3 +249,26 @@ fun PreviewCheckInRowDark(){
     }
 }
 
+@Composable
+fun WindowControls(modifier: Modifier= Modifier){
+    var  OpenWindow by remember{ mutableStateOf<Window?>(null) }
+Column(modifier=modifier) {
+    Text(text="Open: ${OpenWindow?.label ?: "none"}")
+    Row {
+        Window.entries.forEach { it ->
+            Button(
+                onClick = { OpenWindow = it },//sta se desi na klik definiramo lambdom
+                modifier = Modifier,
+                enabled = it != OpenWindow//da li se moze kliknuti
+                //klikabilno je ako prozor trenutni nije jednak prozoru na kojem smo
+            ) {
+                Text(
+                    text = it.label
+                )
+            }
+        }
+
+    }
+}
+
+}
