@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
@@ -253,16 +254,19 @@ fun PreviewCheckInRowDark(){
 }
 
 @Composable
-fun WindowControls(modifier: Modifier= Modifier){
-    var  OpenWindow by remember{ mutableStateOf<Window?>(null) }
+fun WindowControls(
+    openWindow :Window?,
+    onOpen:(Window)-> Unit,
+    modifier: Modifier= Modifier
+    ) {
 Column(modifier=modifier) {
-    Text(text="Open: ${OpenWindow?.label ?: "none"}")
+    Text(text="Open: ${openWindow?.label ?: "none"}")
     Row {
         Window.entries.forEach { it ->
             Button(
-                onClick = { OpenWindow = it },//sta se desi na klik definiramo lambdom
+                onClick = { openWindow == it },//sta se desi na klik definiramo lambdom
                 modifier = Modifier,
-                enabled = it != OpenWindow//da li se moze kliknuti
+                enabled = it != openWindow//da li se moze kliknuti
                 //klikabilno je ako prozor trenutni nije jednak prozoru na kojem smo
             ) {
                 Text(
@@ -293,4 +297,30 @@ fun CheckInCard(checkIn: CheckIn, modifier: Modifier= Modifier){
     }
 }
 
+
+@Composable
+fun ProfessorScreen(modifier: Modifier= Modifier) {
+    var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
+    Column(modifier = modifier) {
+        WindowControls(
+            openWindow,
+            onOpen = { openWindow = it })
+        Spacer(modifier=Modifier.height(8.dp))
+        if(openWindow==null){
+            Text(text="Open a window to see check-ins")
+        }else {
+            val otProzori = sampleCheckIns.filter { it.window == openWindow }
+            AttendanceSummary(sampleCheckIns)
+            otProzori.forEach { it ->
+                CheckInCard(it)
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+fun PreviewWindowsControls(){
+    WindowControls(Window.MIDDLE,onOpen={})
+}
 
