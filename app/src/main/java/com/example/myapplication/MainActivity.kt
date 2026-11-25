@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
+import ba.untz.attendance1.Student
 import ba.untz.attendance1.Window
 import ba.untz.attendance1.initials
 import ba.untz.attendance1.label
@@ -330,3 +331,26 @@ fun PreviewWindowsControls(){
     WindowControls(Window.MIDDLE,onOpen={})
 }
 
+@Composable
+fun StudentCard(checkIns: List<CheckIn>, student: Student) {
+    var lateCount = 0
+    var open by rememberSaveable { mutableStateOf(false)}
+    Column(Modifier.background(Color.White).clickable { open = !open }) {
+        Text(student.name, color = Color.Black)
+        checkIns.filter { it.student == student }.forEach {
+            if (it.status is CheckInStatus.Late) lateCount++
+        }
+        Text("Late: $lateCount")
+        if (open) {
+            Text(if (lateCount > 0) "PROBLEM" else "OK", color = Color.Red)
+        }
+    }
+}
+
+// problem je u liniji lateCount++ koja ne smije biti u composable funkciji
+//nego treba biti   val lateCount = checkIns.count {
+//        it.student == student && it.status is CheckInStatus.Late
+//    }
+// problem je sto se stanje open ne cuva : var open by remember { mutableStateOf(false) }
+// ne trebamo koristi hardkore boje
+// vanjski composable treba imati modifier
