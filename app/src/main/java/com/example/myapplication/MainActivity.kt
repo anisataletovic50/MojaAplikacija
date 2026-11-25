@@ -2,6 +2,7 @@ package com.example.myapplication
 
 
 import android.R
+import android.R.attr.enabled
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Scaffold(modifier = Modifier.fillMaxSize()) {innerPadding->
                 Column(modifier= Modifier.padding(innerPadding)){
-                    CheckInList(sampleCheckIns.take(4))
+                    ProfessorScreen()
                 }
             }
                 }
@@ -76,31 +77,7 @@ fun PozivStudent(){
         StudentName("ANISA TALETOVIC")
     }
 }
-@Composable
-fun CheckInCard(checkIn: CheckIn){
-    Row(modifier=Modifier.padding(all=8.dp)){
-        Avatar(checkIn,checkIn.student.initials())
 
-        Spacer(modifier=Modifier.width(8.dp))
-
-        Column{
-            Row{
-            Text(text=checkIn.student.initials())
-            Spacer(modifier =Modifier.width(4.dp))
-            Text(text=checkIn.student.name)
-        }
-            Spacer(modifier=Modifier.height(4.dp))
-            val status= when(checkIn.status) {
-                CheckInStatus.OnTime -> "dosao na vrijeme"
-                CheckInStatus.Absent -> "izostao"
-                is CheckInStatus.Late -> "Late: ${checkIn.status.minutes}"
-            }
-            Text(text=status)
-        }
-
-
-    }
-    }
 
 
 
@@ -264,7 +241,7 @@ Column(modifier=modifier) {
     Row {
         Window.entries.forEach { it ->
             Button(
-                onClick = { openWindow == it },//sta se desi na klik definiramo lambdom
+                onClick = { onOpen(it) },//sta se desi na klik definiramo lambdom
                 modifier = Modifier,
                 enabled = it != openWindow//da li se moze kliknuti
                 //klikabilno je ako prozor trenutni nije jednak prozoru na kojem smo
@@ -283,7 +260,7 @@ Column(modifier=modifier) {
 fun CheckInCard(checkIn: CheckIn, modifier: Modifier= Modifier){
     var otvoreno by remember { mutableStateOf(false) }
     var studentCheckIns=sampleCheckIns.filter{it.student==checkIn.student}
-    Column(modifier=modifier.clickable{!otvoreno}){
+    Column(modifier=modifier.clickable{otvoreno=!otvoreno}){
         CheckInRow(checkIn)
 
         if(otvoreno){
@@ -297,22 +274,51 @@ fun CheckInCard(checkIn: CheckIn, modifier: Modifier= Modifier){
     }
 }
 
+@Composable
+fun LateFilter(
+    onlyLate: Boolean,
+    onToggle:()-> Unit,
+    modifier: Modifier= Modifier,
+    enabled:Boolean=true
+){
+    Button(
+        onClick=onToggle,
+        modifier=modifier,
+        enabled = enabled
+
+    ) {
+        Text("Only Late")
+    }
+}
 
 @Composable
 fun ProfessorScreen(modifier: Modifier= Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
+    var onlyLate by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier) {
         WindowControls(
             openWindow,
             onOpen = { openWindow = it })
         Spacer(modifier=Modifier.height(8.dp))
+        LateFilter(
+            onlyLate,
+            onToggle ={onlyLate=! onlyLate},
+            enabled=openWindow!=null)
         if(openWindow==null){
             Text(text="Open a window to see check-ins")
         }else {
+            if(!onlyLate){
             val otProzori = sampleCheckIns.filter { it.window == openWindow }
             AttendanceSummary(sampleCheckIns)
             otProzori.forEach { it ->
                 CheckInCard(it)
+            }
+        }else{
+            val samoZakasnjeno=sampleCheckIns.filter{it.status is CheckInStatus.Late}.filter{it.window == openWindow}
+                AttendanceSummary(samoZakasnjeno)
+                samoZakasnjeno.forEach { it ->
+                    CheckInCard(it)
+                }
             }
         }
     }
