@@ -18,13 +18,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,48 +83,6 @@ fun PozivStudent(){
     }
 }
 
-
-
-
-@Preview(name="on time",showBackground = true)
-@Composable
-fun CheckInn(){
-    CheckInCard(sampleCheckIns[0])
-}
-
-
-@Preview(name="late",showBackground = true)
-@Composable
-fun CheckInn1(){
-    CheckInCard(sampleCheckIns[1])
-}
-
-
-@Preview(name="absent",showBackground = true)
-@Composable
-fun CheckInn3(){
-    CheckInCard(sampleCheckIns[4])
-}
-
-
-
-@Composable
-fun CheckInList(checkIns:List<CheckIn>){
-    Column{
-        Text(text="Odsutno: ${checkIns.count{it.status == CheckInStatus.Absent}}")
-        checkIns.forEach {
-            CheckInCard(it)
-        }
-
-    }
-
-}
-
-@Preview(showBackground = true)
-@Composable
-fun CheckInListPreview() {
-    CheckInList(sampleCheckIns.take(4))
-}
 
 @Composable
 fun AttendanceSummary(checkIns:List<CheckIn>,modifier: Modifier= Modifier){
@@ -258,7 +220,7 @@ Column(modifier=modifier) {
 
 }
 @Composable
-fun CheckInCard(checkIn: CheckIn, modifier: Modifier= Modifier){
+fun CheckInCard(checkIn: CheckIn,allCheckIns: List<CheckIn>, modifier: Modifier= Modifier){
     var otvoreno by remember { mutableStateOf(false) }
     var studentCheckIns=sampleCheckIns.filter{it.student==checkIn.student}
     Column(modifier=modifier.clickable{otvoreno=!otvoreno}){
@@ -293,10 +255,38 @@ fun LateFilter(
 }
 
 @Composable
+fun SearchField(
+    query: String,
+    onQueryChange:(String)->Unit,
+    modifier: Modifier= Modifier
+){
+    OutlinedTextField(
+        value=query,
+        onValueChange = onQueryChange,
+        label={Text("Search student")},
+        placeholder={Text("e.g.Amir")},
+        singleLine = true,
+        modifier=modifier.fillMaxWidth()
+
+    )
+}
+@Preview(showBackground = true)
+@Composable
+fun PreviewSearcField()
+{
+    SearchField("ami", onQueryChange = {})
+}
+
+@Composable
 fun ProfessorScreen(modifier: Modifier= Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
     var onlyLate by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = modifier) {
+    var checkIns by remember { mutableStateOf(sampleCheckIns) }
+    var query by rememberSaveable { mutableStateOf("") }
+    Column(modifier = modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(16.dp)) {
         WindowControls(
             openWindow,
             onOpen = { openWindow = it })
@@ -309,16 +299,16 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
             Text(text="Open a window to see check-ins")
         }else {
             if(!onlyLate){
-            val otProzori = sampleCheckIns.filter { it.window == openWindow }
-            AttendanceSummary(sampleCheckIns)
-            otProzori.forEach { it ->
-                CheckInCard(it)
+            val otProzori = checkIns.filter { it.window == openWindow }
+            AttendanceSummary(checkIns)
+            otProzori.forEach {
+                CheckInCard(checkIn=it,allCheckIns=checkIns)
             }
         }else{
-            val samoZakasnjeno=sampleCheckIns.filter{it.status is CheckInStatus.Late}.filter{it.window == openWindow}
+            val samoZakasnjeno=checkIns.filter{it.status is CheckInStatus.Late}.filter{it.window == openWindow}
                 AttendanceSummary(samoZakasnjeno)
                 samoZakasnjeno.forEach { it ->
-                    CheckInCard(it)
+                    CheckInCard(checkIn=it,allCheckIns=checkIns)
                 }
             }
         }
