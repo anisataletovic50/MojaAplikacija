@@ -276,7 +276,8 @@ fun PreviewSearcField()
 {
     SearchField("ami", onQueryChange = {})
 }
-
+//ukoliko isto napisemo i za professorScreen s obzirom da je OnValueChange prazna ona nece javiti da se nesto promjenilo
+//tj nece javljati dogadja pa se stanje query ne mijenja i uvijek ostaj isto unutar searchFielda
 @Composable
 fun ProfessorScreen(modifier: Modifier= Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
@@ -291,6 +292,7 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
             openWindow,
             onOpen = { openWindow = it })
         Spacer(modifier=Modifier.height(8.dp))
+        SearchField(query=query, onQueryChange = {})
         LateFilter(
             onlyLate,
             onToggle ={onlyLate=! onlyLate},
