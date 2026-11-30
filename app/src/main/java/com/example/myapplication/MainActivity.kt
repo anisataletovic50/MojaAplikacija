@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -40,11 +41,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
 import ba.untz.attendance1.Student
@@ -270,6 +273,36 @@ fun SearchField(
 
     )
 }
+
+@Composable
+fun LateOnlySwitch(
+    onlyLate: Boolean,
+    onlyLateChange: (Boolean)->Unit,
+    modifier: Modifier= Modifier
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = onlyLate, role = Role.Switch, onValueChange = onlyLateChange),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Only late", Modifier.weight(1f))
+        Switch(checked = onlyLate, onCheckedChange = null)
+    }
+}
+
+
+//onOnlyLateChange = { onlyLate = !onlyLate }
+@Preview(showBackground = true)
+@Composable
+fun PreviewSwitchFalse(){
+    LateOnlySwitch(onlyLate = false, onlyLateChange = {})
+}
+@Preview(showBackground = true)
+@Composable
+fun PreviewSwitchTrue(){
+    LateOnlySwitch(onlyLate =true, onlyLateChange = {})
+}
 @Preview(showBackground = true)
 @Composable
 fun PreviewSearcField()
@@ -292,7 +325,6 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
             openWindow,
             onOpen = { openWindow = it })
         Spacer(modifier=Modifier.height(8.dp))
-        SearchField(query=query, onQueryChange = {})
         LateFilter(
             onlyLate,
             onToggle ={onlyLate=! onlyLate},
@@ -303,12 +335,18 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
             if(!onlyLate){
             val otProzori = checkIns.filter { it.window == openWindow }
             AttendanceSummary(checkIns)
-            otProzori.forEach {
-                CheckInCard(checkIn=it,allCheckIns=checkIns)
-            }
-        }else{
+                SearchField(query=query, onQueryChange = {query=it})
+                otProzori.forEach {
+                    if (it.student.name.contains(query, ignoreCase = true)) {
+                        CheckInCard(it, checkIns)
+                    }
+                }
+                if(otProzori.filter{it.student.name.contains(query, ignoreCase = true) }.isEmpty())
+                    Text("no check-ins match the filter")
+                }else{
             val samoZakasnjeno=checkIns.filter{it.status is CheckInStatus.Late}.filter{it.window == openWindow}
                 AttendanceSummary(samoZakasnjeno)
+                SearchField(query=query, onQueryChange = {})
                 samoZakasnjeno.forEach { it ->
                     CheckInCard(checkIn=it,allCheckIns=checkIns)
                 }
