@@ -240,22 +240,22 @@ fun CheckInCard(checkIn: CheckIn,allCheckIns: List<CheckIn>, modifier: Modifier=
     }
 }
 
-@Composable
-fun LateFilter(
-    onlyLate: Boolean,
-    onToggle:()-> Unit,
-    modifier: Modifier= Modifier,
-    enabled:Boolean=true
-){
-    Button(
-        onClick=onToggle,
-        modifier=modifier,
-        enabled = enabled
-
-    ) {
-        Text("Only Late")
-    }
-}
+//@Composable
+//fun LateFilter(
+//    onlyLate: Boolean,
+//    onToggle:()-> Unit,
+//    modifier: Modifier= Modifier,
+//    enabled:Boolean=true
+//){
+//    Button(
+//        onClick=onToggle,
+//        modifier=modifier,
+//        enabled = enabled
+//
+//    ) {
+//        Text("Only Late")
+//    }
+//}
 
 @Composable
 fun SearchField(
@@ -325,35 +325,33 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
             openWindow,
             onOpen = { openWindow = it })
         Spacer(modifier=Modifier.height(8.dp))
-        LateFilter(
-            onlyLate,
-            onToggle ={onlyLate=! onlyLate},
-            enabled=openWindow!=null)
         if(openWindow==null){
             Text(text="Open a window to see check-ins")
         }else {
-            if(!onlyLate){
-            val otProzori = checkIns.filter { it.window == openWindow }
-            AttendanceSummary(checkIns)
-                SearchField(query=query, onQueryChange = {query=it})
-                otProzori.forEach {
-                    if (it.student.name.contains(query, ignoreCase = true)) {
-                        CheckInCard(it, checkIns)
-                    }
-                }
-                if(otProzori.filter{it.student.name.contains(query, ignoreCase = true) }.isEmpty())
-                    Text("no check-ins match the filter")
-                }else{
-            val samoZakasnjeno=checkIns.filter{it.status is CheckInStatus.Late}.filter{it.window == openWindow}
-                AttendanceSummary(samoZakasnjeno)
-                SearchField(query=query, onQueryChange = {})
-                samoZakasnjeno.forEach { it ->
-                    CheckInCard(checkIn=it,allCheckIns=checkIns)
-                }
+
+            // jedan filter koji kombinuje sva tri uslova
+            val visible = checkIns.filter {
+                it.window == openWindow &&
+                        (!onlyLate || it.status is CheckInStatus.Late) &&
+                        it.student.name.contains(query, ignoreCase = true)
+            }
+//ako je prekidac iskljucen druga linija propusta sve i  ne gleda su drugi uslov
+            //ako je prekidac ukljucen onda je !onlyLate false pa se gleda drugi uslov tj da li student kasni
+            //ako je on tacan onda se propustaju samo oni koju su zakasnili
+            AttendanceSummary(visible)
+            SearchField(query = query, onQueryChange = { query = it })
+            LateOnlySwitch(onlyLate = onlyLate, onlyLateChange = { onlyLate = it })
+
+            if (visible.isEmpty()) {
+                Text("No check-ins match the filter")
+            } else {
+                visible.forEach { CheckInCard(it, checkIns) }
+            }
+
             }
         }
     }
-}
+
 
 @Preview
 @Composable
