@@ -335,6 +335,7 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
                         (!onlyLate || it.status is CheckInStatus.Late) &&
                         it.student.name.contains(query, ignoreCase = true)
             }
+
 //ako je prekidac iskljucen druga linija propusta sve i  ne gleda su drugi uslov
             //ako je prekidac ukljucen onda je !onlyLate false pa se gleda drugi uslov tj da li student kasni
             //ako je on tacan onda se propustaju samo oni koju su zakasnili
