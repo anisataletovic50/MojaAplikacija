@@ -24,12 +24,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import ba.untz.attendance1.CheckIn
 import ba.untz.attendance1.CheckInStatus
+import ba.untz.attendance1.StatusKind
 import ba.untz.attendance1.Student
 import ba.untz.attendance1.Window
 import ba.untz.attendance1.initials
@@ -311,6 +315,46 @@ fun PreviewSearcField()
 }
 //ukoliko isto napisemo i za professorScreen s obzirom da je OnValueChange prazna ona nece javiti da se nesto promjenilo
 //tj nece javljati dogadja pa se stanje query ne mijenja i uvijek ostaj isto unutar searchFielda
+
+@Composable
+fun StatusPicker(
+    selected: StatusKind,
+    onSelect: (StatusKind) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.selectableGroup()) {
+        StatusKind.entries.forEach { option ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = option == selected,
+                        onClick = { onSelect(option) },
+                        role = Role.RadioButton
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text(option.label)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewStatusPicker() {
+    StatusPicker(selected = StatusKind.LATE, onSelect = {})
+}
+
+// PREDVIDI: Kad bi svako radio dugme u forEach imalo svoj
+// var selected by remember { mutableStateOf(false) },
+// svako bi imalo vlastito, nezavisno stanje. Klik na jedno ne bi
+// poništio drugo, pa bi se moglo izabrati sva tri odjednom.
+// To NE bi bila radio grupa, nego tri checkboxa. Radio grupa traži
+// JEDAN state za cijelu grupu (selected: StatusKind), a svako dugme
+// samo provjeri "option == selected".
 @Composable
 fun ProfessorScreen(modifier: Modifier= Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }

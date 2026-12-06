@@ -38,6 +38,12 @@ fun CheckInStatus.label() : String = when(this) {
     is CheckInStatus.Late-> "$minutes min late"
     CheckInStatus.Absent -> "Absent"
 }
+enum class StatusKind(val label:String){
+
+    ON_TIME("On time"),
+    LATE("Late"),
+    ABSENT("Absent")
+}
 
 val sampleCheckIns = listOf(
     CheckIn(Student("IB101", "Amina Bajrektarević"), Window.START, 481, CheckInStatus.OnTime),
