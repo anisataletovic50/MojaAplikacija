@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +59,8 @@ import ba.untz.attendance1.initials
 import ba.untz.attendance1.label
 import ba.untz.attendance1.sampleCheckIns
 import ba.untz.attendance1.timeText
+import androidx.compose.material3.Slider
+import kotlin.math.roundToInt
 
 
 class MainActivity : ComponentActivity() {
@@ -348,13 +349,38 @@ fun PreviewStatusPicker() {
     StatusPicker(selected = StatusKind.LATE, onSelect = {})
 }
 
-// PREDVIDI: Kad bi svako radio dugme u forEach imalo svoj
-// var selected by remember { mutableStateOf(false) },
-// svako bi imalo vlastito, nezavisno stanje. Klik na jedno ne bi
-// poništio drugo, pa bi se moglo izabrati sva tri odjednom.
-// To NE bi bila radio grupa, nego tri checkboxa. Radio grupa traži
-// JEDAN state za cijelu grupu (selected: StatusKind), a svako dugme
-// samo provjeri "option == selected".
+@Composable
+fun LateMinutesSlider(
+    minutes: Int,
+    onMinutesChange: (Int) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(text = if (enabled) "Late: $minutes min" else "Late: —")
+        Slider(
+            value = minutes.toFloat(),
+            onValueChange = { onMinutesChange(it.roundToInt()) },
+            valueRange = 5f..60f,
+            steps = 10,
+            enabled = enabled
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewLateMinutesSliderEnabled() {
+    LateMinutesSlider(minutes = 15, onMinutesChange = {}, enabled = true)
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewLateMinutesSliderDisabled() {
+    LateMinutesSlider(minutes = 15, onMinutesChange = {}, enabled = false)
+}
+
+
 @Composable
 fun ProfessorScreen(modifier: Modifier= Modifier) {
     var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
@@ -420,10 +446,3 @@ fun StudentCard(checkIns: List<CheckIn>, student: Student) {
     }
 }
 
-// problem je u liniji lateCount++ koja ne smije biti u composable funkciji
-//nego treba biti   val lateCount = checkIns.count {
-//        it.student == student && it.status is CheckInStatus.Late
-//    }
-// problem je sto se stanje open ne cuva : var open by remember { mutableStateOf(false) }
-// ne trebamo koristi hardkore boje
-// vanjski composable treba imati modifier
