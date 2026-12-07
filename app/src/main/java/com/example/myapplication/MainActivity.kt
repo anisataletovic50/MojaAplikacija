@@ -65,17 +65,44 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ba.untz.attendance1.startMinutes
 import ba.untz.attendance1.toStatus
-
+import android.util.Log
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d("Lab6", "Activity onCreate")
         enableEdgeToEdge()
         setContent {
             Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                 AppNavigation(modifier = Modifier.padding(innerPadding))
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Log.d("Lab6", "Activity onStart")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Log.d("Lab6", "Activity onResume")
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Log.d("Lab6", "Activity onPause")
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Log.d("Lab6", "Activity onStop")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Log.d("Lab6", "Activity onDestroy")
     }
 }
 
@@ -605,3 +632,33 @@ fun ProfessorRoute(
         modifier = modifier
     )
 }
+/*
+ * ZADATAK 8 – tri pokušaja
+ *
+ * 1. Home, pa povratak iz nedavnih
+ *    Predviđanje: onPause, onStop, onStart, onResume (bez onDestroy, bez novog ViewModel created)
+ *    Stvarno (Logcat): <upiši šta si vidjela>
+ *
+ * 2. Rotacija
+ *    Predviđanje: onPause, onStop, onDestroy, onCreate, onStart, onResume
+ *                 (ViewModel created se NE pojavljuje ponovo)
+ *    Stvarno (Logcat): <upiši šta si vidjela>
+ *
+ * 3. Back do liste, pa Back (izlaz)
+ *    Predviđanje: prvi Back: ViewModel cleared: RMAS-5 (aktivnost se ne mijenja);
+ *                 drugi Back: onPause, onStop, onDestroy
+ *    Stvarno (Logcat): <upiši šta si vidjela>
+ *
+ * ZADATAK 9 – šta preživi
+ *
+ * Stanje                        | Gdje živi                    | Home + povratak | Rotacija
+ * otvoreni prozor, pretraga     | LectureViewModel             | ostaje          | ostaje
+ * Tarikova ručna prijava        | LectureViewModel             | ostaje          | ostaje
+ * nacrt forme (upisan index)    | rememberSaveable u formi     | ostaje          | ostaje
+ * otvorena kartica              | remember u kartici           | ostaje          | gubi se
+ *
+ * Objašnjenje: Home samo zaustavlja aktivnost (onStop), ona ostaje u memoriji, pa
+ * ostaje sve. Rotacija uništi i ponovo napravi aktivnost, pa se gubi obični remember.
+ * ViewModel preživi jer pripada unosu na back stacku, a rememberSaveable se
+ * sprema u Bundle i vraća.
+ */

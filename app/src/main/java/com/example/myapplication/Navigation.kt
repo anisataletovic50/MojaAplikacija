@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+
 @Serializable
 data object LectureList : NavKey
 @Serializable
