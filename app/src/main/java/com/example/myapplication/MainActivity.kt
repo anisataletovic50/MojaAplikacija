@@ -73,9 +73,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Scaffold(modifier = Modifier.fillMaxSize()) {innerPadding->
-                Column(modifier= Modifier.padding(innerPadding)){
-                    ProfessorScreen()
+            setContent {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    AppNavigation(modifier = Modifier.padding(innerPadding))
                 }
             }
                 }
