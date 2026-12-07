@@ -30,7 +30,7 @@ data class LectureUiState(
         }
 }
 //podaci(stanja) + funkcije koje mijenjaju ta stanja
-class LectureViewModel(lectureId: String) : ViewModel(){
+
     class LectureViewModel(private val lectureId: String) : ViewModel() {
 
         // privatna kutija: samo ViewModel može pisati u nju
@@ -69,4 +69,3 @@ class LectureViewModel(lectureId: String) : ViewModel(){
             Log.d("Lab6", "ViewModel cleared: $lectureId")
         }
     }
-}

@@ -1,8 +1,8 @@
 package com.example.myapplication
 
-
-import android.R
-import android.R.attr.enabled
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.getValue
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
@@ -10,7 +10,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Switch
@@ -64,6 +62,7 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ba.untz.attendance1.startMinutes
 import ba.untz.attendance1.toStatus
 
@@ -73,14 +72,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            setContent {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    AppNavigation(modifier = Modifier.padding(innerPadding))
-                }
-            }
-                }
+            Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                AppNavigation(modifier = Modifier.padding(innerPadding))
             }
         }
+    }
+}
 
 @Composable
 fun StudentName(name:String){
@@ -387,49 +384,74 @@ fun PreviewLateMinutesSliderDisabled() {
 
 
 @Composable
-fun ProfessorScreen(modifier: Modifier= Modifier) {
-    var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
-    var onlyLate by rememberSaveable { mutableStateOf(false) }
-    var checkIns by remember { mutableStateOf(sampleCheckIns) }
-    var query by rememberSaveable { mutableStateOf("") }
-    Column(modifier = modifier
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(16.dp)) {
-        WindowControls(
-            openWindow,
-            onOpen = { openWindow = it })
-        Spacer(modifier=Modifier.height(8.dp))
-        if(openWindow==null){
-            Text(text="Open a window to see check-ins")
-        }else {
-            val visible = checkIns.filter {
-                it.window == openWindow &&
-                        (!onlyLate || it.status is CheckInStatus.Late) &&
-                        it.student.name.contains(query, ignoreCase = true)
-            }
-            AttendanceSummary(visible)
-            SearchField(query = query, onQueryChange = { query = it })
-            LateOnlySwitch(onlyLate = onlyLate, onlyLateChange = { onlyLate = it })
+fun ProfessorScreen(
+    state: LectureUiState,
+    onOpen: (Window) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onOnlyLateChange: (Boolean) -> Unit,
+    onSave: (CheckIn) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "Lecture ${state.lecture.number} · ${state.lecture.title}",
+            style = MaterialTheme.typography.titleLarge
+        )
+        Spacer(Modifier.height(8.dp))
 
-            if (visible.isEmpty()) {
+        WindowControls(state.openWindow, onOpen = onOpen)
+        Spacer(Modifier.height(8.dp))
+
+        val window = state.openWindow
+        if (window == null) {
+            Text(text = "Open a window to see check-ins")
+        } else {
+            AttendanceSummary(state.inWindow)
+            SearchField(query = state.query, onQueryChange = onQueryChange)
+            LateOnlySwitch(onlyLate = state.onlyLate, onlyLateChange = onOnlyLateChange)
+
+            if (state.shown.isEmpty()) {
                 Text("No check-ins match the filter")
             } else {
-                visible.forEach { CheckInCard(it, checkIns) }
-            }
-            val currentWindow = openWindow
-            if (currentWindow != null) {
-                ManualCheckInForm(
-                    window = currentWindow,
-                    existing = checkIns,
-                    onSave = { novi -> checkIns = checkIns + novi }
-                )
+                state.shown.forEach { CheckInCard(it, state.checkIns) }
             }
 
-            }
+            ManualCheckInForm(
+                window = window,
+                existing = state.checkIns,
+                onSave = onSave
+            )
         }
     }
+}
 
+@Preview(showBackground = true)
+@Composable
+fun PreviewProfessorScreenNoWindow() {
+    ProfessorScreen(
+        state = LectureUiState(lecture = sampleLectures.last(), checkIns = sampleCheckIns),
+        onOpen = {}, onQueryChange = {}, onOnlyLateChange = {}, onSave = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewProfessorScreenMiddleLate() {
+    ProfessorScreen(
+        state = LectureUiState(
+            lecture = sampleLectures.last(),
+            checkIns = sampleCheckIns,
+            openWindow = Window.MIDDLE,
+            onlyLate = true
+        ),
+        onOpen = {}, onQueryChange = {}, onOnlyLateChange = {}, onSave = {}
+    )
+}
 
 @Preview
 @Composable
@@ -566,15 +588,20 @@ fun PreviewManualCheckInForm() {
     ManualCheckInForm(window = Window.MIDDLE, existing = sampleCheckIns, onSave = {})
 }
 
-// PREDVIDI: Nakon rotacije ostaju otvoreni prozor, pretraga, prekidač Only late
-// i nacrt forme (index, ime, status, minute, potvrda), jer sve to čuvam
-// pomoću rememberSaveable, a to su jednostavni tipovi (String, Boolean, Int, enum)
-// koje Android može spremiti u Bundle.
-// Dodana prijava nestaje, jer je checkIns u običnom remember. Rotacija ponovo
-// pravi aktivnost, remember se briše i lista opet počinje od sampleCheckIns.
-//
-// PROBANO: kad sam stavila rememberSaveable za checkIns, aplikacija je javila
-// grešku/pala pri rotaciji. Razlog: rememberSaveable ne zna sam spremiti
-// List<CheckIn>, jer su CheckIn i CheckInStatus moje klase koje nisu
-// Parcelable/Serializable, pa ih Android ne može upisati u Bundle bez posebnog Savera.
-// Zato sam vratila
+@Composable
+fun ProfessorRoute(
+    lectureId: String,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel: LectureViewModel = viewModel { LectureViewModel(lectureId) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ProfessorScreen(
+        state = state,
+        onOpen = { viewModel.openWindow(it) },
+        onQueryChange = { viewModel.setQuery(it) },
+        onOnlyLateChange = { viewModel.setOnlyLate(it) },
+        onSave = { viewModel.addCheckIn(it) },
+        modifier = modifier
+    )
+}
