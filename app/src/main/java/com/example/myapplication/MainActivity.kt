@@ -61,6 +61,9 @@ import ba.untz.attendance1.sampleCheckIns
 import ba.untz.attendance1.timeText
 import androidx.compose.material3.Slider
 import kotlin.math.roundToInt
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 
 class MainActivity : ComponentActivity() {
@@ -398,17 +401,11 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
         if(openWindow==null){
             Text(text="Open a window to see check-ins")
         }else {
-
-            // jedan filter koji kombinuje sva tri uslova
             val visible = checkIns.filter {
                 it.window == openWindow &&
                         (!onlyLate || it.status is CheckInStatus.Late) &&
                         it.student.name.contains(query, ignoreCase = true)
             }
-
-//ako je prekidac iskljucen druga linija propusta sve i  ne gleda su drugi uslov
-            //ako je prekidac ukljucen onda je !onlyLate false pa se gleda drugi uslov tj da li student kasni
-            //ako je on tacan onda se propustaju samo oni koju su zakasnili
             AttendanceSummary(visible)
             SearchField(query = query, onQueryChange = { query = it })
             LateOnlySwitch(onlyLate = onlyLate, onlyLateChange = { onlyLate = it })
@@ -417,6 +414,14 @@ fun ProfessorScreen(modifier: Modifier= Modifier) {
                 Text("No check-ins match the filter")
             } else {
                 visible.forEach { CheckInCard(it, checkIns) }
+            }
+            val currentWindow = openWindow
+            if (currentWindow != null) {
+                ManualCheckInForm(
+                    window = currentWindow,
+                    existing = checkIns,
+                    onSave = { novi -> checkIns = checkIns + novi }
+                )
             }
 
             }
@@ -446,3 +451,116 @@ fun StudentCard(checkIns: List<CheckIn>, student: Student) {
     }
 }
 
+@Composable
+fun ManualCheckInForm(
+    window: Window,
+    existing: List<CheckIn>,
+    onSave: (CheckIn) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // nacrt: svako polje ima svoj rememberSaveable
+    var index by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var status by rememberSaveable { mutableStateOf(StatusKind.ON_TIME) }
+    var minutes by rememberSaveable { mutableStateOf(15) }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
+
+    val indexValid = Regex("IB\\d{3}").matches(index)
+    val nameValid = name.trim().contains(" ")
+
+    Column(modifier = modifier) {
+        Text(
+            text = "Manual check-in · ${window.label}",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = index,
+            onValueChange = { index = it.uppercase() },
+            label = { Text("Index") },
+            isError = index.isNotEmpty() && !indexValid,
+            supportingText = { Text("Format: IB + 3 digits") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("First and last name") },
+            isError = name.isNotEmpty() && !nameValid,
+            supportingText = { Text("e.g. Tarik Hodžić") },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words
+            ),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        StatusPicker(selected = status, onSelect = { status = it })
+
+        LateMinutesSlider(
+            minutes = minutes,
+            onMinutesChange = { minutes = it },
+            enabled = status == StatusKind.LATE
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = confirmed,
+                    role = Role.Checkbox,
+                    onValueChange = { confirmed = it }
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = confirmed, onCheckedChange = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Confirmed in person")
+        }
+
+        Button(
+            onClick = {
+                val checkInStatus = when (status) {
+                    StatusKind.ON_TIME -> CheckInStatus.OnTime
+                    StatusKind.LATE -> CheckInStatus.Late(minutes)
+                    StatusKind.ABSENT -> CheckInStatus.Absent
+                }
+                val start = when (window) {
+                    Window.START -> 480
+                    Window.MIDDLE -> 600
+                    Window.END -> 690
+                }
+                val time = when (status) {
+                    StatusKind.ON_TIME -> start
+                    StatusKind.LATE -> start + minutes
+                    StatusKind.ABSENT -> 0
+                }
+                onSave(
+                    CheckIn(
+                        student = Student(index, name.trim()),
+                        window = window,
+                        minutes = time,
+                        status = checkInStatus
+                    )
+                )
+                index = ""
+                name = ""
+                status = StatusKind.ON_TIME
+                minutes = 15
+                confirmed = false
+            },
+            enabled = indexValid && nameValid && confirmed
+        ) {
+            Text("Add check-in")
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewManualCheckInForm() {
+    ManualCheckInForm(window = Window.MIDDLE, existing = sampleCheckIns, onSave = {})
+}
