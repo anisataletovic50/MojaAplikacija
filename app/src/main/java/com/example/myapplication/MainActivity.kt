@@ -64,6 +64,8 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import ba.untz.attendance1.startMinutes
+import ba.untz.attendance1.toStatus
 
 
 class MainActivity : ComponentActivity() {
@@ -458,7 +460,6 @@ fun ManualCheckInForm(
     onSave: (CheckIn) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // nacrt: svako polje ima svoj rememberSaveable
     var index by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf(StatusKind.ON_TIME) }
@@ -534,8 +535,8 @@ fun ManualCheckInForm(
                     Window.END -> 690
                 }
                 val time = when (status) {
-                    StatusKind.ON_TIME -> start
-                    StatusKind.LATE -> start + minutes
+                    StatusKind.ON_TIME -> window.startMinutes()
+                    StatusKind.LATE -> window.startMinutes() + minutes
                     StatusKind.ABSENT -> 0
                 }
                 onSave(
@@ -543,13 +544,13 @@ fun ManualCheckInForm(
                         student = Student(index, name.trim()),
                         window = window,
                         minutes = time,
-                        status = checkInStatus
+                        status = status.toStatus(minutes)
                     )
                 )
                 index = ""
                 name = ""
                 status = StatusKind.ON_TIME
-                minutes = 15
+                minutes = 5
                 confirmed = false
             },
             enabled = indexValid && nameValid && confirmed

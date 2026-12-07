@@ -8,6 +8,12 @@ enum class Window(val label: String){
     END("end")
 }
 
+fun Window.startMinutes(): Int = when (this) {
+    Window.START -> 8 * 60        // 480
+    Window.MIDDLE -> 10 * 60      // 600
+    Window.END -> 11 * 60 + 30    // 690
+}
+
 sealed interface CheckInStatus{
     data object OnTime: CheckInStatus
     data class Late(val minutes: Int): CheckInStatus
@@ -43,6 +49,12 @@ enum class StatusKind(val label:String){
     ON_TIME("On time"),
     LATE("Late"),
     ABSENT("Absent")
+}
+
+fun StatusKind.toStatus(lateMinutes: Int): CheckInStatus = when (this) {
+    StatusKind.ON_TIME -> CheckInStatus.OnTime
+    StatusKind.LATE -> CheckInStatus.Late(lateMinutes)
+    StatusKind.ABSENT -> CheckInStatus.Absent
 }
 
 val sampleCheckIns = listOf(
