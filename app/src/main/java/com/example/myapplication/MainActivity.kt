@@ -565,3 +565,16 @@ fun ManualCheckInForm(
 fun PreviewManualCheckInForm() {
     ManualCheckInForm(window = Window.MIDDLE, existing = sampleCheckIns, onSave = {})
 }
+
+// PREDVIDI: Nakon rotacije ostaju otvoreni prozor, pretraga, prekidač Only late
+// i nacrt forme (index, ime, status, minute, potvrda), jer sve to čuvam
+// pomoću rememberSaveable, a to su jednostavni tipovi (String, Boolean, Int, enum)
+// koje Android može spremiti u Bundle.
+// Dodana prijava nestaje, jer je checkIns u običnom remember. Rotacija ponovo
+// pravi aktivnost, remember se briše i lista opet počinje od sampleCheckIns.
+//
+// PROBANO: kad sam stavila rememberSaveable za checkIns, aplikacija je javila
+// grešku/pala pri rotaciji. Razlog: rememberSaveable ne zna sam spremiti
+// List<CheckIn>, jer su CheckIn i CheckInStatus moje klase koje nisu
+// Parcelable/Serializable, pa ih Android ne može upisati u Bundle bez posebnog Savera.
+// Zato sam vratila
