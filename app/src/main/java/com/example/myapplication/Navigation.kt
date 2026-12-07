@@ -16,6 +16,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 @Serializable
 data object LectureList : NavKey
 @Serializable
@@ -27,6 +29,10 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         modifier = modifier,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
         entryProvider = entryProvider {
             entry<LectureList> {
                 LectureListScreen(
@@ -35,7 +41,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 )
             }
             entry<LectureDetail> { key ->
-                ProfessorRoute(lectureId = key.lectureId) // ekran iz Lab 5; u Dijelu 3 ide ProfessorRoute
+                ProfessorRoute(lectureId = key.lectureId)
             }
         }
     )
