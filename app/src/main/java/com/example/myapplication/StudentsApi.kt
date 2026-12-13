@@ -57,3 +57,10 @@ object Network {
  * dobije crveni krug.
  *
  * */
+
+// Predvidi Zadatak 11: Bez deleteAllExcept na ekranu ostaje 8 studenata, jer @Upsert samo ubacuje
+// i mijenja, a nikad ne briše. Poslije popravke ostaju samo oni iz fajla.
+
+// Predvidi Zadatak 12: Za razliku od Lab 7, ekran se ne pretvara u praznu grešku. Zadnja dobra lista ostaje
+// vidljiva, a iznad nje se crveno piše "Unexpected data from the server. Showing saved students."
+// Razlog: baza je izvor istine, a refresh() je pao prije upisa pa se baza nije promijenila.
