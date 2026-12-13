@@ -1,7 +1,7 @@
 package com.example.myapplication
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,7 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,8 +35,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 
 @Composable
-fun StudentRow(student: StudentDto, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
+fun StudentRow(
+    student: StudentDto,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier = modifier.fillMaxWidth().clickable { onClick() }) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -58,85 +62,94 @@ fun StudentRow(student: StudentDto, modifier: Modifier = Modifier) {
     }
 }
 
+// Zadatak 7: stateless ekran, jedan Column
 @Composable
 fun StudentsScreen(
     state: StudentsUiState,
-    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
+    onStudentClick: (StudentDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    when (state) {
-        is StudentsUiState.Loading -> {
-            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Students (${state.students.size})",
+                style = MaterialTheme.typography.titleLarge
+            )
+            TextButton(onClick = onRefresh, enabled = !state.refreshing) { Text("Refresh") }
         }
-        is StudentsUiState.Error -> {
-            Column(
-                modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(state.message, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Try again") }
-            }
+
+        if (state.refreshing) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
-        is StudentsUiState.Success -> {
-            LazyColumn(
-                modifier = modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    Text(
-                        "Students (${state.students.size})",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                items(state.students, key = { it.id }) { student ->
-                    StudentRow(student)
-                }
+
+        state.error?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+
+        if (state.students.isEmpty() && !state.refreshing) {
+            Spacer(Modifier.height(16.dp))
+            Text("No saved students yet. Connect to the internet and tap Refresh.")
+        }
+
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(state.students, key = { it.id }) { student ->
+                StudentRow(student, onClick = { onStudentClick(student) })
             }
         }
     }
 }
 
+private val previewStudents = listOf(
+    StudentDto(1, "Amina Bajrektarević", "IB101", 2, null),
+    StudentDto(2, "Amir Imširović", "IB102", 2, null)
+)
+
 @Preview(showBackground = true)
 @Composable
-fun PreviewStudentsLoading() {
-    StudentsScreen(state = StudentsUiState.Loading, onRetry = {})
+fun PreviewStudentsList() {
+    StudentsScreen(StudentsUiState(students = previewStudents), {}, {})
 }
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewStudentsError() {
+fun PreviewStudentsOffline() {
     StudentsScreen(
-        state = StudentsUiState.Error("No internet or the server is not responding."),
-        onRetry = {}
+        StudentsUiState(students = previewStudents, error = "Offline. Showing saved students."),
+        {}, {}
     )
 }
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewStudentsSuccess() {
-    StudentsScreen(
-        state = StudentsUiState.Success(
-            listOf(
-                StudentDto(1, "Amina Bajrektarević", "IB101", 2, ""),
-                StudentDto(2, "Amir Imširović", "IB102", 2, "")
-            )
-        ),
-        onRetry = {}
-    )
+fun PreviewStudentsEmpty() {
+    StudentsScreen(StudentsUiState(), {}, {})
 }
 
 @Composable
-fun StudentsRoute(modifier: Modifier = Modifier) {
-    val viewModel: StudentsViewModel = viewModel()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+fun StudentsRoute(
+    onStudentClick: (StudentDto) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current.applicationContext // ne Activity: ViewModel živi duže
+    val vm: StudentsViewModel = viewModel {
+        StudentsViewModel(StudentsRepository(Network.api, AppDatabase.get(context).studentDao()))
+    }
+    val state by vm.uiState.collectAsStateWithLifecycle()
 
     StudentsScreen(
         state = state,
-        onRetry = { viewModel.load() },
+        onRefresh = vm::refresh,
+        onStudentClick = onStudentClick,
         modifier = modifier
     )
 }
+// Predvidi Dio 4: Poslije restarta u Airplane modu vidi se lista iz baze i crvena poruka
+// "Offline. Showing saved students." Slike se vide samo one koje je Coil već jednom
+// preuzeo i keširao, ostale su crvenkasti krugovi.

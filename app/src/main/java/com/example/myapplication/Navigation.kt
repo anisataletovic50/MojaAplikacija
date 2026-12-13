@@ -27,6 +27,10 @@ data object Students : NavKey
 data object LectureList : NavKey
 @Serializable
 data class LectureDetail(val lectureId: String) : NavKey
+
+@Serializable
+data class StudentDetail(val student: StudentDto) : NavKey
+
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(LectureList)
@@ -50,8 +54,12 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 ProfessorRoute(lectureId = key.lectureId)
             }
             entry<Students> {
-                StudentsRoute()
+                StudentsRoute(onStudentClick = { backStack.add(StudentDetail(it)) })
             }
+            entry<StudentDetail> { key ->
+                StudentDetailScreen(student = key.student)
+            }
+
 
         }
     )
