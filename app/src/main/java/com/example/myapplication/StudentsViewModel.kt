@@ -13,27 +13,36 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 
-// PRIVREMENO: u Dijelu 5 ovo prelazi u SettingsRepository.kt
-enum class SortOrder { NAME, INDEX }
+// SortOrder je sada u SettingsRepository.kt (ovdje ga NEMA)
 
 data class StudentsUiState(
     val students: List<StudentDto> = emptyList(),
-    val sort: SortOrder = SortOrder.NAME,   // Dio 5
-    val lastSync: Long? = null,             // Dio 5
+    val sort: SortOrder = SortOrder.NAME,
+    val lastSync: Long? = null,
     val refreshing: Boolean = false,
     val error: String? = null
 )
 
 private data class RefreshStatus(val refreshing: Boolean = false, val error: String? = null)
 
-class StudentsViewModel(private val repository: StudentsRepository) : ViewModel() {
+class StudentsViewModel(
+    private val repository: StudentsRepository,
+    private val settings: SettingsRepository
+) : ViewModel() {
 
     private val status = MutableStateFlow(RefreshStatus())
 
+    // combine spaja tri izvora: lista iz baze, postavke i status osvježavanja
     val uiState: StateFlow<StudentsUiState> =
-        combine(repository.students, status) { students, st ->
+        combine(repository.students, settings.settings, status) { students, s, st ->
+            val sorted = when (s.sort) {
+                SortOrder.NAME -> students.sortedBy { it.name }
+                SortOrder.INDEX -> students.sortedBy { it.index }
+            }
             StudentsUiState(
-                students = students,
+                students = sorted,
+                sort = s.sort,
+                lastSync = s.lastSync,
                 refreshing = st.refreshing,
                 error = st.error
             )
@@ -49,6 +58,7 @@ class StudentsViewModel(private val repository: StudentsRepository) : ViewModel(
         viewModelScope.launch {
             try {
                 repository.refresh()
+                settings.setLastSync(System.currentTimeMillis())
                 status.value = RefreshStatus()
             } catch (e: IOException) {
                 Log.e("Lab8", "Network error", e)
@@ -61,5 +71,9 @@ class StudentsViewModel(private val repository: StudentsRepository) : ViewModel(
                 status.value = RefreshStatus(error = "Unexpected data from the server. Showing saved students.")
             }
         }
+    }
+
+    fun setSort(sort: SortOrder) {
+        viewModelScope.launch { settings.setSort(sort) }
     }
 }

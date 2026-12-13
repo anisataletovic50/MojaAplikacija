@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun StudentRow(
@@ -62,11 +66,17 @@ fun StudentRow(
     }
 }
 
-// Zadatak 7: stateless ekran, jedan Column
+// minSdk je 24, a java.time radi tek od 26, zato SimpleDateFormat
+fun lastSyncLabel(time: Long?): String =
+    if (time == null) "Never synced"
+    else "Last sync: " + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(time))
+
+// Zadatak 7 + 10: stateless ekran, jedan Column
 @Composable
 fun StudentsScreen(
     state: StudentsUiState,
     onRefresh: () -> Unit,
+    onSortChange: (SortOrder) -> Unit,
     onStudentClick: (StudentDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -81,6 +91,21 @@ fun StudentsScreen(
                 style = MaterialTheme.typography.titleLarge
             )
             TextButton(onClick = onRefresh, enabled = !state.refreshing) { Text("Refresh") }
+        }
+
+        Text(
+            lastSyncLabel(state.lastSync),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SortOrder.entries.forEach { option ->
+                FilterChip(
+                    selected = state.sort == option,
+                    onClick = { onSortChange(option) },
+                    label = { Text(if (option == SortOrder.NAME) "Name" else "Index") }
+                )
+            }
         }
 
         if (state.refreshing) {
@@ -114,7 +139,7 @@ private val previewStudents = listOf(
 @Preview(showBackground = true)
 @Composable
 fun PreviewStudentsList() {
-    StudentsScreen(StudentsUiState(students = previewStudents), {}, {})
+    StudentsScreen(StudentsUiState(students = previewStudents), {}, {}, {})
 }
 
 @Preview(showBackground = true)
@@ -122,14 +147,14 @@ fun PreviewStudentsList() {
 fun PreviewStudentsOffline() {
     StudentsScreen(
         StudentsUiState(students = previewStudents, error = "Offline. Showing saved students."),
-        {}, {}
+        {}, {}, {}
     )
 }
 
 @Preview(showBackground = true)
 @Composable
 fun PreviewStudentsEmpty() {
-    StudentsScreen(StudentsUiState(), {}, {})
+    StudentsScreen(StudentsUiState(), {}, {}, {})
 }
 
 @Composable
@@ -139,17 +164,21 @@ fun StudentsRoute(
 ) {
     val context = LocalContext.current.applicationContext // ne Activity: ViewModel živi duže
     val vm: StudentsViewModel = viewModel {
-        StudentsViewModel(StudentsRepository(Network.api, AppDatabase.get(context).studentDao()))
+        StudentsViewModel(
+            StudentsRepository(Network.api, AppDatabase.get(context).studentDao()),
+            SettingsRepository(context.settingsDataStore)
+        )
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     StudentsScreen(
         state = state,
         onRefresh = vm::refresh,
+        onSortChange = vm::setSort,
         onStudentClick = onStudentClick,
         modifier = modifier
     )
 }
-// Predvidi Dio 4: Poslije restarta u Airplane modu vidi se lista iz baze i crvena poruka
-// "Offline. Showing saved students." Slike se vide samo one koje je Coil već jednom
-// preuzeo i keširao, ostale su crvenkasti krugovi.
+// Predvidi Dio 5 a): Ostaje izabran Index jer je sortiranje zapisano u DataStore na disku.
+// Predvidi Dio 5 b): Clear storage briše i bazu i DataStore, pa je sortiranje opet Name,
+// piše "Never synced", a bez interneta je lista prazna sa porukom "No saved students yet...".

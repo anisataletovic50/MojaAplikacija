@@ -8,7 +8,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.GET
 
 // Putanja do fajla, relativno na BASE_URL. U Dijelu 5 mijenjate samo ovo.
-const val STUDENTS_PATH = "api/sabotage/extra_field.json"
+const val STUDENTS_PATH = "api/students.json"
 
 // Šta tražimo od servera. Kod koji šalje zahtjev piše Retrofit sam.
 interface StudentsApi {
